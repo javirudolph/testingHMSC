@@ -40,7 +40,7 @@ metacom_sim4HMSC <- function(XY, E, pars, nsteps,
   D <- pars$D
   R <- pars$R
 
-  Y0 <- ifelse(matrix(runif(N * D), nrow = N, ncol = R) < occupancy, 1, 0)
+  Y0 <- ifelse(matrix(runif(N * R), nrow = N, ncol = R) < occupancy, 1, 0)
 
   res <- vector("list", length = niter)
   for(i in 1:niter){
@@ -93,7 +93,7 @@ metacom_sim4HMSC_multParams <- function(XY, E, pars, nsteps,
         D <- subpars$D
         R <- subpars$R
         
-        Y0 <- ifelse(matrix(runif(N * D), nrow = N, ncol = R) < occupancy, 1, 0)
+        Y0 <- ifelse(matrix(runif(N * R), nrow = N, ncol = R) < occupancy, 1, 0)
         run <- mainfx(XY, E, subpars, Y0, nsteps, envResp = envResp)
         lastrun <- run[[nsteps]]
         bindruns <- cbind(bindruns, lastrun)
@@ -139,6 +139,7 @@ metacom_as_HMSCdata <- function(metacomData, numClusters, E, MEMsel,
   nrun <- length(run)
   
   clusters <- makeCluster(numClusters)
+  on.exit(stopCluster(clusters), add = TRUE)
   registerDoParallel(clusters)
   
   if(is.null(hmscPars) == TRUE){
@@ -161,9 +162,6 @@ metacom_as_HMSCdata <- function(metacomData, numClusters, E, MEMsel,
     hmsc(formData, family = "probit",
          niter = hmscniter, nburn = hmscnburn, thin = hmscthin)
   }
-  
-  ### Stop clusters
-  stopCluster(clusters)
   
   if(makeRDS == TRUE){
     nameFile <- paste0(whereToSave, objName, "-model.RDS")
@@ -195,6 +193,7 @@ get_VPresults <- function(HMSCmodel, MEMsel, numClusters,
   nmodel <- length(model)
 
   clusters <- makeCluster(numClusters)
+  on.exit(stopCluster(clusters), add = TRUE)
   registerDoParallel(clusters)
   
   ### Estimate models
@@ -203,9 +202,6 @@ get_VPresults <- function(HMSCmodel, MEMsel, numClusters,
     variPart(model[[j]], groupX = c(rep("env",3),rep("spa",length(MEMsel))),
              type = "III", R2adjust = TRUE)
   }
-  
-  ### Stop clusters
-  stopCluster(clusters)
   
   if(makeRDS == TRUE){
     nameFile <- paste0(whereToSave, objName, "-vpspp.RDS")
@@ -237,6 +233,7 @@ get_VPresults_SITE <- function(HMSCmodel, MEMsel, numClusters,
   nmodel <- length(model)
 
   clusters <- makeCluster(numClusters)
+  on.exit(stopCluster(clusters), add = TRUE)
   registerDoParallel(clusters)
 
   ### Estimate models
@@ -246,9 +243,6 @@ get_VPresults_SITE <- function(HMSCmodel, MEMsel, numClusters,
              indSite = TRUE,
              type = "III", R2adjust = TRUE)
   }
-
-  ### Stop clusters
-  stopCluster(clusters)
 
   if(makeRDS == TRUE){
     nameFile <- paste0(whereToSave, objName, "-vpsites.RDS")
